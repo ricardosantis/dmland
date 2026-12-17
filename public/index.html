@@ -790,7 +790,7 @@ const DEFAULT_ASK = 'Hi {{username}}! 👋 To send you the resource, reply to th
 const DEFAULT_RETRY = 'Hmm, that does not look like an email 🤔 Please write it like name@example.com';
 const DEFAULT_FOLLOW = 'Hi {{username}}! 👋 Follow me and I will send it to you. Once you follow, tap «I follow you» 👇';
 const DEFAULT_FOLLOW_RETRY = 'I cannot see you among my followers yet 👀 Follow me and tap «I follow you» again.';
-const blank = () => ({ id: null, mode: 'link', ask_text: '', retry_text: '', skip_known: 1, alt_ask_text: '', utm: 0, follow_gate: 0, follow_text: '', follow_retry_text: '', name: '', channel_id: scopeChannels()[0]?.id ?? S.channels[0]?.id, media_id: '', match_mode: 'contains', keywords: [], exclude: [], public_replies: ['¡Te lo mandé al DM! 📩', '¡Ya te lo mandé por DM! 📩', '¡Revisa tu DM, ahí te lo mandé! 📩'], dm_text: 'Hola {{username}}, aquí tienes lo que pediste 👇', button_title: '', button_url: '', tag: '', delay_seconds: 3, active: 1 });
+const blank = () => ({ id: null, mode: 'link', ask_text: '', retry_text: '', skip_known: 1, alt_ask_text: '', utm: 0, follow_gate: 0, follow_text: '', follow_retry_text: '', name: '', channel_id: scopeChannels()[0]?.id ?? S.channels[0]?.id, media_id: '', match_mode: 'contains', keywords: [], exclude: [], public_replies: ['Mandei na sua DM! 📩', 'Já te mandei por DM! 📩', 'Dá uma olhada na sua DM, mandei lá! 📩'], dm_text: 'Olá, {{username}}, aqui está o que você pediu 👇', button_title: '', button_url: '', tag: '', delay_seconds: 3, active: 1 });
 function newAuto() { if (!S.channels.length) return toast('Connect an account first', 'bad'); S.editing = blank(); viewEditor(); }
 function editAuto(id) { S.editing = structuredClone(S.autos.find((a) => a.id === id)); viewEditor(); }
 async function viewEditor() {
@@ -859,18 +859,20 @@ function bindEditor() {
     box.querySelectorAll('.reel').forEach((r) => { const pick = () => { a.media_id = r.dataset.m; paintReels(); paintPhone(); }; r.onclick = pick; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
   };
   const paintPhone = () => {
-    readForm(); const ch = S.channels.find((c) => c.id === a.channel_id), me = ch?.username || 'tu_cuenta', kw = a.keywords[0] ? a.keywords[0][0].toUpperCase() + a.keywords[0].slice(1) : 'Quiero el link';
+    readForm(); const ch = S.channels.find((c) => c.id === a.channel_id), me = ch?.username || 'sua_conta', kw = a.keywords[0] ? a.keywords[0][0].toUpperCase() + a.keywords[0].slice(1) : 'Quero o link';
     const t = a.media_id ? thumbOf(a.channel_id, a.media_id) : '', dm = a.dm_text.replace(/\{\{\s*username\s*\}\}/g, T('user')).replace(/\{\{\s*first_name\s*\}\}/g, T('user')), pub = (a.public_replies[0] || '').replace(/\{\{\s*username\s*\}\}/g, T('user'));
     const ask = (a.ask_text || '').replace(/\{\{\s*(username|first_name)\s*\}\}/g, T('user'));
     const isFb = ch?.type === 'facebook'; g('followWrap').hidden = isFb; g('followFb').hidden = !isFb;
     const fol = a.follow_gate && !isFb ? (a.follow_text || T(DEFAULT_FOLLOW)).replace(/\{\{\s*(username|first_name)\s*\}\}/g, T('user')) : '';
+    // the quick reply label is the «...» in the text (same rule as the server), so the preview matches what is sent
+    const folBtn = (fol.match(/«([^»\n]{1,20})»/) || [])[1] || T('I follow you');
     let host = ''; try { host = new URL(a.button_url).host; } catch {}
     g('phone').innerHTML = `<div class="phone"><div class="screen"><div class="ig-top"><span>${ch?.type === 'facebook' ? 'Facebook' : 'Instagram'}</span><span style="font-weight:600;font-size:13px;color:#8a8a8f">${T('Comments')}</span></div>
       <div class="ig-post" style="${t ? `background-image:url('${esc(t)}')` : ''}"></div>
       <div class="ig-c"><span class="a" style="background:var(--g-rose)">US</span><div><b>${T('user')}</b> ${esc(kw)}<small>2 h · ${T('Reply')}</small></div></div>
       ${pub ? `<div class="ig-c r"><span class="a" style="background:var(--g-violet)">${esc(initials(me))}</span><div><b>${esc(me)}</b> ${esc(pub)}<small>2 h · ${T('Reply')}</small></div></div>` : '<div style="background:#fff;height:12px"></div>'}
       <div class="dm"><div class="hd"><span class="av" style="background:var(--g-violet);width:34px;height:34px">${esc(initials(me))}</span><div>${esc(me)}<small>${T('Active now')}</small></div></div>
-        ${fol ? `<div class="bubble">${esc(fol)}</div><span class="qr">${T('I follow you')}</span><div class="bubble me">${T('I follow you')}</div>` : ''}
+        ${fol ? `<div class="bubble">${esc(fol)}</div><span class="qr">${esc(folBtn)}</span><div class="bubble me">${esc(folBtn)}</div>` : ''}
         ${a.mode === 'email' ? `<div class="bubble">${esc(ask) || '…'}</div><div class="bubble me">${T('youremail@example.com')}</div>` : ''}
         <div class="bubble">${esc(dm) || '…'}</div>${host ? `<div class="linkcard">${esc(a.button_title || 'Abrir')}<small>${esc(host)}</small></div>` : ''}</div></div></div>`;
   };

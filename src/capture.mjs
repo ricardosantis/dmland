@@ -4,7 +4,7 @@
 // Meta only lets you write to someone within 24 h of their last message: exactly what we use.
 import { all, get, run, logEvent } from './db.mjs';
 import { apiFor } from './platform.mjs';
-import { fill, json, addTag, isRateLimit, isBlocked, throttle, parseMetaTime, withUtm, DEFAULT_RETRY, DEFAULT_ASK, DEFAULT_FOLLOW_RETRY, FOLLOW_BUTTON } from './engine.mjs';
+import { fill, json, addTag, isRateLimit, isBlocked, throttle, parseMetaTime, withUtm, DEFAULT_RETRY, DEFAULT_ASK, DEFAULT_FOLLOW_RETRY, followButtonOf } from './engine.mjs';
 import * as meta from './meta.mjs';
 
 const EXPIRE_DAYS = 3;          // if they do not answer in 3 days, stop watching
@@ -107,13 +107,14 @@ async function handleFollow(d, ch, capture, automation, fresh) {
   const mark = new Date(Math.max(Date.now(), Date.parse(lastAt))).toISOString();
   const vars = { username: capture.username || '' };
   const retryText = fill(automation.follow_retry_text || DEFAULT_FOLLOW_RETRY, vars);
+  const retryButton = followButtonOf(retryText);
   let follows;
   try { follows = await checkFollower(d, ch, capture.igsid); }
   catch (e) { pauseFor(e); return; }
   if (follows === false) {
     if (capture.retries >= MAX_FOLLOW_RETRIES) { run('UPDATE captures SET last_msg_at=? WHERE id=?', mark, capture.id); return; }
     try {
-      try { await d.sendQuick(ch, capture.igsid, retryText, [FOLLOW_BUTTON]); }
+      try { await d.sendQuick(ch, capture.igsid, retryText, [retryButton]); }
       catch (e) { if (isRateLimit(e) || isBlocked(e)) throw e; await d.sendText(ch, capture.igsid, retryText); } // no button: same notice as text
       run('UPDATE captures SET retries=retries+1, last_msg_at=? WHERE id=?', mark, capture.id);
     } catch (e) {

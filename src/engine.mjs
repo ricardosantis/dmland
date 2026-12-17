@@ -21,13 +21,18 @@ export const json = (s, d) => { try { return JSON.parse(s); } catch { return d; 
 export const fill = (tpl, vars) => String(tpl ?? '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => vars[k] ?? '');
 
 // Default texts for "ask for email first" mode. Everything can be edited per automation.
-export const DEFAULT_ASK = 'Hi {{username}}! 👋 To send you the resource, reply to this message with your email.\n\nBy sending it you agree to receive the resource and occasional emails.';
-export const DEFAULT_RETRY = 'Hmm, that does not look like an email 🤔 Please write it like name@example.com';
+export const DEFAULT_ASK = 'Oi, {{username}}! 👋 Para eu te enviar o material, responda esta mensagem com o seu e-mail.\n\nAo enviar, você concorda em receber o material e alguns e-mails de vez em quando.';
+export const DEFAULT_RETRY = 'Hmm, isso não parece um e-mail 🤔 Pode mandar de novo neste formato: nome@exemplo.com';
 // Ask for a follow before the resource (Instagram only). The button is a quick reply: tapping it sends us its text.
-export const FOLLOW_BUTTON = 'I follow you';
-export const DEFAULT_FOLLOW = 'Hi {{username}}! 👋 Follow me and I will send it to you. Once you follow, tap «I follow you» 👇';
-export const DEFAULT_FOLLOW_RETRY = 'I cannot see you among my followers yet 👀 Follow me and tap «I follow you» again.';
-export const FOLLOW_HINT = 'Once you follow me, reply «done» 👇'; // sent as text if Meta does not accept the button
+export const FOLLOW_BUTTON = 'Já te sigo';
+export const DEFAULT_FOLLOW = 'Oi, {{username}}! 👋 Me segue que eu te mando. Depois de seguir, toca em «Já te sigo» 👇';
+export const DEFAULT_FOLLOW_RETRY = 'Ainda não te vejo entre meus seguidores 👀 Me segue e toca em «Já te sigo» de novo.';
+export const FOLLOW_HINT = 'Depois de seguir, responda «Já te sigo» 👇'; // sent as text if Meta does not accept the button
+// The quick reply label follows the «...» in the text the person reads, so it matches the language of that text.
+export const followButtonOf = (text) => {
+  const m = String(text ?? '').match(/«([^»\n]{1,20})»/);
+  return m ? m[1].trim() : FOLLOW_BUTTON;
+};
 export const usesFollowGate = (a, channel) => !!a?.follow_gate && (channel?.type || 'instagram') === 'instagram';
 const emailOf = (contact) => json(contact.fields, {}).email || null;
 
@@ -196,8 +201,9 @@ async function execute({ a, channel, comment, contact, runId, sender, instant })
     try {
       if (followMode) {
         const ftext = fill(a.follow_text || DEFAULT_FOLLOW, vars);
-        try { resp = await sender.privateReplyQuick(comment.id, ftext, [FOLLOW_BUTTON]); }
-        catch (e) { if (isRateLimit(e) || isBlocked(e) || isPageRestricted(e)) throw e; logEvent('warn', `Button «${FOLLOW_BUTTON}» failed (${e.message}); sending the text with instructions`); resp = await sender.privateReplyText(comment.id, `${ftext}\n\n${FOLLOW_HINT}`); }
+        const fbtn = followButtonOf(ftext);
+        try { resp = await sender.privateReplyQuick(comment.id, ftext, [fbtn]); }
+        catch (e) { if (isRateLimit(e) || isBlocked(e) || isPageRestricted(e)) throw e; logEvent('warn', `Button «${fbtn}» failed (${e.message}); sending the text with instructions`); resp = await sender.privateReplyText(comment.id, `${ftext}\n\n${FOLLOW_HINT}`); }
       } else if (a.button_url && !askMode) {
         try { resp = await sender.privateReplyButton(comment.id, text, a.button_title || 'Abrir', buttonUrl); }
         catch (e) { if (isRateLimit(e) || isBlocked(e)) throw e; logEvent('warn', `Button failed (${e.message}); sending text with the link`); resp = await sender.privateReplyText(comment.id, `${text}\n${buttonUrl}`); }

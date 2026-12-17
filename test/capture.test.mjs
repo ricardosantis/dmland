@@ -43,7 +43,7 @@ const deps = (conversations, extra = {}) => ({
 // 1) The comment asks for the email (does not send the resource) and leaves a capture waiting
 assert.equal(await comentar(comment('C1', 'ana', 'U1'), 'U1'), 1);
 assert.deepEqual(sent.map((s) => s[0]), ['ask', 'pub']);
-assert.equal(sent[0][2].includes('your email'), true, 'the first DM asks for the email');
+assert.equal(sent[0][2], DEFAULT_ASK.replace('{{username}}', 'ana'), 'the first DM asks for the email');
 assert.equal(sent[0][2].includes('https://x.com/r'), false, 'the resource is NOT sent yet');
 let cap = get("SELECT * FROM captures WHERE igsid='U1'");
 assert.equal(cap.status, 'waiting');
